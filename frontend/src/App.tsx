@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import Banner from './Banner'
 import Analytics from './pages/Analytics'
 import Datasets from './pages/Datasets'
+import Documentation from './pages/Documentation'
 import Explain from './pages/Explain'
 import Fairness from './pages/Fairness'
 import Models from './pages/Models'
@@ -18,6 +19,7 @@ const PAGES = [
   { id: 'explain', label: 'Explainable AI', Page: Explain },
   { id: 'fairness', label: 'Fairness Analysis', Page: Fairness },
   { id: 'reports', label: 'Reports & Exports', Page: Reports },
+  { id: 'docs', label: 'Documentation', Page: Documentation },
 ]
 
 export default function App() {

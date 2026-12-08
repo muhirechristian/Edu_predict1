@@ -15,11 +15,27 @@ An applied machine-learning project that estimates a student's performance categ
 | CSV batch prediction with preview and CSV export | Implemented |
 | Dataset upload, validation, selection and deletion | Implemented |
 | Exploratory analytics (distributions, box plots, correlation, missing values) | Implemented |
-| In-app documentation page | Planned |
+| In-app documentation page | Implemented |
 | SHAP explanations (global and per prediction), fairness analysis | Implemented |
 | Reports (9 types) with PDF, Excel, CSV, JSON and PNG exports | Implemented |
 | React frontend: overview, prediction, benchmarks, explanations, fairness | Implemented |
 | Authentication, deployment | Planned |
+
+## The problem and objectives
+
+Teachers have limited time to notice who needs help. This project shows how to build, test and explain an estimate of performance category, compare errors between groups, and report the results honestly.
+
+## Technology
+
+Python, FastAPI, pandas, scikit-learn, SHAP, SQLite; React, TypeScript, Tailwind CSS. See [architecture and API](docs/architecture.md) and [methodology](docs/methodology.md).
+
+## Limitations and responsible AI
+
+Not validated, no login, not deployable as it is. Predictions are estimates that may prompt support; they must never decide anything about a student.
+
+## Future work
+
+Authentication, authorised real data, calibration checks, hyperparameter tuning, a SHAP summary plot, and deployment.
 
 ## Setup (Windows PowerShell, from the project folder)
 

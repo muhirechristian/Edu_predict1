@@ -273,3 +273,12 @@ def test_many_charts_can_be_requested_at_once(client):
     with ThreadPoolExecutor(8) as pool:
         codes = list(pool.map(lambda i: client.get(f"/api/reports/eda/charts/{i}.png").status_code, ids))
     assert codes == [200] * len(ids)
+
+
+def test_other_websites_cannot_change_anything(client, trained):
+    count = len(client.get("/api/models").json())
+    assert client.post("/api/train", headers={"Origin": "https://evil.example"}).status_code == 403
+    assert client.post("/api/train", headers={"Origin": "null"}).status_code == 403
+    assert len(client.get("/api/models").json()) == count
+    assert client.post("/api/predict", json=STUDENT, headers={"Origin": "http://localhost:5173"}).status_code == 201
+    assert client.get("/api/health", headers={"Host": "evil.example"}).status_code == 400

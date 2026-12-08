@@ -3,10 +3,13 @@ import json
 import re
 from types import SimpleNamespace
 from typing import Literal
+from urllib.parse import urlsplit
 from uuid import uuid4
 
 import joblib
 from fastapi import FastAPI, HTTPException, Query, Request, Response
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from . import batch, data, datasets, db, explain, fairness, ml, renderers, reports
@@ -39,9 +42,23 @@ class DatasetUpload(BaseModel):
     csv: str
 
 
+# There is no login, so only pages and programs on this computer may use the API.
+LOCAL_HOSTS = ["127.0.0.1", "localhost"]
+
+
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or load_settings()
     app = FastAPI(title="EduPredict Rwanda API", version="0.1.0")
+    # Blocks another website that points its own domain name at this computer ("DNS rebinding").
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=[*LOCAL_HOSTS, "testserver"])
+
+    @app.middleware("http")
+    async def refuse_other_websites(request: Request, call_next):
+        # Browsers say which site sent a request. Another site must not train, change or delete anything.
+        origin = request.headers.get("origin")
+        if request.method not in ("GET", "HEAD", "OPTIONS") and origin and urlsplit(origin).hostname not in LOCAL_HOSTS:
+            return JSONResponse({"detail": "Requests from other websites are not allowed."}, status_code=403)
+        return await call_next(request)
 
     def meta_for(con, dataset_id: str) -> dict:
         if dataset_id == data.DATASET_ID:
