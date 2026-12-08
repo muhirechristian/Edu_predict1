@@ -111,6 +111,10 @@ def test_explanation_adds_up_to_the_saved_probability(client, trained, algorithm
 def test_global_importance_covers_every_feature(client, trained):
     body = client.get("/api/explain/global").json()
     assert {i["feature"] for i in body["importance"]} == set(data.FEATURES)
+    assert [s["feature"] for s in body["summary"]] == [i["feature"] for i in body["importance"]]
+    for row in body["summary"]:
+        assert len(row["points"]) == body["students"]
+        assert all(v is None or 0 <= v <= 1 for _, v in row["points"])
     assert client.get("/api/predictions/99999/explanation").status_code == 404
 
 

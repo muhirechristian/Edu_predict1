@@ -35,7 +35,7 @@ Not validated, no login, not deployable as it is. Predictions are estimates that
 
 ## Future work
 
-Authentication, authorised real data, calibration checks, hyperparameter tuning, a SHAP summary plot, and deployment.
+Authentication, authorised real data, calibration checks, hyperparameter tuning, and deployment.
 
 ## Setup (Windows PowerShell, from the project folder)
 

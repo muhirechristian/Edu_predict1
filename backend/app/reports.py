@@ -166,7 +166,12 @@ def explainability_sections(overall):
         f"SHAP values averaged over {overall['students']} test students. They show how far each feature typically "
         "moves a probability. They describe the model, not causes, and related features can share credit.",
     ], [table("Global importance", ["Feature", "Mean effect (percentage points)"], zip(names, values))],
-        [chart("shap-global", "What the model relies on (percentage points)", "hbar", names, values)])]
+        [chart("shap-global", "What the model relies on (percentage points)", "hbar", names, values),
+         chart("shap-summary", "SHAP summary: effect on the At-Risk probability", "summary",
+               [label(s["feature"]) for s in overall["summary"]],
+               [[[round(100 * effect, 2), relative] for effect, relative in s["points"]] for s in overall["summary"]],
+               "Each dot is a student. Right of zero pushes towards At-Risk. Dark means a high value, light a low one, "
+               "grey unknown. For yes/no and rural/urban, dark means yes or urban.")])]
 
 
 def prediction_sections(saved, explanation):

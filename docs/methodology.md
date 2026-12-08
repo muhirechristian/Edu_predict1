@@ -48,6 +48,7 @@ Exact Shapley values over the 8 features against 50 training rows. Subgroup metr
 - One train/test split; small differences between models may be chance.
 - No check over time (training on one year, testing on the next).
 - Subgroups are small.
+- The summary and global importance use only 100 test students.
 
 ## Research still needed
 

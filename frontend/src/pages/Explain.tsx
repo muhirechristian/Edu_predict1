@@ -47,6 +47,13 @@ export default function Explain() {
         ))}
         <p className="text-sm text-slate-600">Importance to the model is not proof that a feature causes performance. Related features can share credit.</p>
       </Card>
+      <Card title="Summary: which values push towards At-Risk">
+        <img src={`/api/reports/explainability/charts/shap-summary.png?v=${data.model_id}`} className="w-full"
+          alt="SHAP summary plot of each feature's effect on the At-Risk probability for each test student" />
+        <p className="text-sm text-slate-600">
+          Each dot is a student. Right of zero pushes towards At-Risk, left away from it. Dark means a high value, light a low one, grey unknown. For yes/no and rural/urban, dark means yes or urban.
+        </p>
+      </Card>
       <Card title="How one feature affects At-Risk">
         <label className="mb-3 block text-sm font-medium">
           Feature

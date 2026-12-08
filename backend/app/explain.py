@@ -59,8 +59,17 @@ class Explainer:
             values = self.shap(sample, silent=True).values  # students x features x classes
             strength = np.abs(values).mean(axis=(0, 2))
             risk = CLASSES.index("At-Risk")
+            # Where each value sits between the lowest (0) and highest (1) in the sample.
+            low, high = np.nanmin(sample, axis=0), np.nanmax(sample, axis=0)
+            relative = (sample - low) / np.where(high > low, high - low, 1)
+            order = np.argsort(-strength)
             self._overall = {
                 "students": len(sample),
+                # Summary plot: for P(At-Risk), one [effect, relative value] per student.
+                "summary": [{"feature": FEATURES[i],
+                             "points": [[float(values[n, i, risk]),
+                                         None if np.isnan(relative[n, i]) else float(relative[n, i])]
+                                        for n in range(len(sample))]} for i in order],
                 "importance": sorted(
                     ({"feature": f, "mean_abs_shap": float(s)} for f, s in zip(FEATURES, strength)),
                     key=lambda item: item["mean_abs_shap"], reverse=True),

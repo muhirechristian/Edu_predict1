@@ -6,6 +6,7 @@ import threading
 from xml.sax.saxutils import escape
 
 import matplotlib
+import numpy as np
 from matplotlib.figure import Figure
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font
@@ -40,6 +41,15 @@ def _figure(chart: dict) -> Figure:
         widths = [b - a for a, b in zip(labels, labels[1:])]
         axes.bar(labels[:-1], values, width=widths, align="edge", color=GREEN, edgecolor="white")
         axes.set_ylabel("Students")
+    elif chart["kind"] == "summary":
+        spread = np.random.default_rng(0)  # fixed, so the same data draws the same picture
+        for row, points in enumerate(values):
+            colours = ["#9ca3af" if v is None else matplotlib.colormaps["viridis_r"](v) for _, v in points]
+            axes.scatter([x for x, _ in points], row + spread.uniform(-0.25, 0.25, len(points)), c=colours, s=10)
+        axes.set_yticks(range(len(labels)), labels)
+        axes.invert_yaxis()
+        axes.axvline(0, color="black", linewidth=0.8)
+        axes.set_xlabel("Percentage points")
     elif chart["kind"] == "box":
         axes.boxplot(values, tick_labels=labels)
     elif chart["kind"] == "scatter":

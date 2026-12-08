@@ -11,8 +11,9 @@ Example from this app: average 29.9%, this student 89.7%. Previous score 42 adde
 - **Local explanation:** one prediction.
 - **Global importance:** the average size of the shares over 100 test students.
 - **Dependence plot:** each student's value of one feature against its share.
+- **Summary plot:** every student and feature at once. If dark dots (high values) sit left of zero, high values push away from At-Risk.
 
-**Limits:** it explains the model, not the world. The method treats features as independent, but previous score and assessment are related, so it can consider unrealistic combinations and split credit between them. A SHAP summary (beeswarm) plot is not built yet.
+**Limits:** it explains the model, not the world. The method treats features as independent, but previous score and assessment are related, so it can consider unrealistic combinations and split credit between them. Dots in the summary plot are spread vertically only so they can be seen.
 
 ## Fairness: are mistakes spread evenly?
 
