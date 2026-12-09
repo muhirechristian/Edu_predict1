@@ -17,7 +17,9 @@ Browser (React, port 5173) --/api--> FastAPI (port 8000) --> SQLite and files in
 | POST `/api/datasets/{id}/activate` | Select a dataset |
 | DELETE `/api/datasets/{id}` | Delete an upload |
 | GET `/api/datasets/example.csv` | Synthetic example file |
-| POST `/api/train` | Train four models |
+| GET `/api/session`, POST `/api/login`, `/api/logout` | Optional password login |
+| POST `/api/whatif` | Prediction that is not saved |
+| POST `/api/train?tune=true` | Train four models, optionally tuned |
 | GET `/api/models`, POST `/api/models/{id}/activate` | Registry and model choice |
 | POST `/api/predict`, GET `/api/predictions` | Single prediction and history |
 | GET `/api/predictions/{id}/explanation` | SHAP for one prediction |
@@ -49,23 +51,34 @@ Tables are created if missing. There is no migration system: changing an existin
 | `EDUPREDICT_DB_PATH` | `backend/storage/edupredict.db` | Database; models and datasets sit beside it |
 | `EDUPREDICT_RANDOM_SEED` | 42 | Reproducibility |
 | `EDUPREDICT_MAX_UPLOAD_MB` | 2 | Largest upload |
+| `EDUPREDICT_PASSWORD` | none | Turns on login (12+ characters) |
+| `EDUPREDICT_ALLOWED_HOSTS` | none | Extra host names the server answers to |
+| `EDUPREDICT_HOST` | 127.0.0.1 | 0.0.0.0 accepts other computers; needs a password |
 
-## Security today
+## Security
 
-- No login. The server listens on this computer only, rejects other host names, and refuses changes requested by other websites. Anyone using this computer can use the app.
-- Storage is not encrypted.
-- Model files can run code when loaded, so never copy `.joblib` files from elsewhere into storage.
+- On your own computer there is no login by default. The server listens locally only.
+- With `EDUPREDICT_PASSWORD`, every data request needs a signed, HttpOnly cookie lasting 8 hours. Five wrong passwords lock sign-in for five minutes, **for everyone**.
+- It is **one shared password**: no individual accounts, roles or record of who did what.
+- Requests from other websites and unknown host names are refused.
+- Storage is not encrypted. Model files can run code when loaded, so never copy `.joblib` files into storage.
 
-## Deployment: not ready
+## Deployment
 
-Do not put the backend on the internet as it is. First it needs:
+One container serves both the website and the API (`Dockerfile`). **It has not been built or run yet**, because Docker is not installed on the development computer.
 
-1. Login and roles.
-2. HTTPS, rate limits, and the allowed host names in `backend/app/main.py` changed to the real ones.
-3. A host that runs Python continuously with a **persistent disk** for the database, models and datasets.
-4. Backups and a data-retention rule.
+A host needs to provide:
 
-The frontend (`npm --prefix frontend run build`, output `frontend/dist`) is static and could go on Vercel as `edupredict-rwanda`, with `/api` forwarded to the backend host. Vercel hosting the frontend does not host this backend or its database.
+1. Docker support and **HTTPS**.
+2. A **persistent disk** mounted at `/data`, or models, history and uploads vanish on restart.
+3. `EDUPREDICT_PASSWORD` set as a secret and `EDUPREDICT_ALLOWED_HOSTS` set to the site's host name.
+4. One running instance (SQLite and sign-ins are not shared between copies).
+
+Health check: `GET /api/health` (the host name used must be allowed). After the first start, sign in and train a model.
+
+Vercel alone cannot run this backend or keep its database.
+
+A public demo should use synthetic data only. Real student records need individual accounts, encryption, backups, a retention rule and legal approval first.
 
 ## Ethics
 

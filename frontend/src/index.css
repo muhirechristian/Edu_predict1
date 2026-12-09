@@ -1,1 +1,33 @@
 @import "tailwindcss";
+
+/* Dark mode: swap the colour values, so every screen follows without its own dark styles. */
+.dark {
+  --color-white: #111a2e;
+  --color-slate-50: #0a1020;
+  --color-slate-100: #1c2740;
+  --color-slate-200: #263453;
+  --color-slate-300: #35466b;
+  --color-slate-400: #5b6b8c;
+  --color-slate-600: #a8b6d1;
+  --color-slate-900: #e7edf8;
+  --color-emerald-50: #0d2b2a;
+  --color-emerald-100: #11403a;
+  --color-emerald-800: #6ee7b7;
+  --color-emerald-900: #a7f3d0;
+  --color-amber-50: #2b2110;
+  --color-amber-300: #7c5e17;
+  --color-amber-900: #fde68a;
+  --color-red-50: #2d1418;
+  --color-red-300: #7f2d37;
+  --color-red-700: #fca5a5;
+  --color-red-800: #fecaca;
+  color-scheme: dark;
+}
+.dark .text-white { color: #fff; }
+.dark .bg-emerald-700 { background-color: #059669; }
+.dark img { border-radius: 0.5rem; }
+
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.rise { animation: rise 0.35s ease-out both; }
+@media (prefers-reduced-motion: reduce) { *, .rise { animation: none !important; transition: none !important; } }
+:focus-visible { outline: 3px solid #10b981; outline-offset: 2px; }

@@ -14,7 +14,7 @@ export function useLoad<T>(load: () => Promise<T>) {
 
 export function Card({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="min-w-0 rounded-xl border border-slate-200 bg-white p-5">
+    <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
       <h2 className="mb-3 text-lg font-semibold">{title}</h2>
       {children}
     </section>
@@ -30,16 +30,22 @@ export function ErrorNote({ message, retry }: { message: string; retry?: () => v
   )
 }
 
-export const Loading = () => <p role="status" className="text-slate-600">Loading…</p>
+export const Loading = () => (
+  <div role="status" className="grid animate-pulse gap-3">
+    <span className="text-slate-600">Loading…</span>
+    <div className="h-24 rounded-2xl bg-slate-200" />
+    <div className="h-40 rounded-2xl bg-slate-200" />
+  </div>
+)
 
 export const percent = (value: number) => `${(value * 100).toFixed(1)}%`
 
-export function Bar({ label, share, text }: { label: string; share: number; text: string }) {
+export function Bar({ label, share, text, colour }: { label: string; share: number; text: string; colour?: string }) {
   return (
     <div className="mb-3">
       <div className="mb-1 flex justify-between gap-3 text-sm"><span>{label}</span><span>{text}</span></div>
       <div className="h-3 rounded bg-slate-200" aria-hidden="true">
-        <div className="h-3 rounded bg-emerald-700" style={{ width: `${share * 100}%` }} />
+        <div className="h-3 rounded bg-emerald-700 transition-all duration-500" style={{ width: `${share * 100}%`, background: colour }} />
       </div>
     </div>
   )

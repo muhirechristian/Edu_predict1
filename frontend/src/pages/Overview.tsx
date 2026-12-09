@@ -1,5 +1,6 @@
 import { api, words } from '../api'
-import { Bar, Card, ErrorNote, History, Loading, percent, useLoad } from '../ui'
+import { Donut, Stat } from '../charts'
+import { Card, ErrorNote, History, Loading, percent, useLoad } from '../ui'
 
 const load = () => Promise.all([api.dataset(), api.models(), api.predictions()])
 
@@ -9,40 +10,33 @@ export default function Overview() {
   if (!data) return <Loading />
   const [dataset, models, predictions] = data
   const active = models.find((m) => m.is_active)
+  const missing = Object.values(dataset.missing_values).reduce((a, b) => a + b, 0)
+  const risk = dataset.class_distribution['At-Risk'] ?? 0
 
   return (
-    <div className="grid gap-4 md:grid-cols-2">
-      <Card title="Dataset">
-        <p className="font-medium">{dataset.name}</p>
-        <p>{dataset.rows.toLocaleString()} students, {dataset.features.length} features, {dataset.duplicate_rows} duplicate rows.</p>
-        <p className="mt-2 text-sm text-slate-600">{dataset.provenance}</p>
-      </Card>
-      <Card title="Active model">
-        {active ? (
-          <>
-            <p className="font-medium">{words(active.algorithm)} (model #{active.id})</p>
-            <p>Test accuracy {percent(active.metrics.test_accuracy)}, test macro F1 {active.metrics.test_f1_macro.toFixed(3)}</p>
-            <p className="mt-2 text-sm text-slate-600">Measured on {active.metrics.test_rows} students the model did not learn from.{active.dataset_id !== dataset.dataset_id && ' This model was trained on a different dataset from the selected one.'}</p>
-          </>
-        ) : (
-          <p>No model is trained yet. <a href="#models" className="font-semibold underline">Train one</a>.</p>
-        )}
-      </Card>
-      <Card title="Performance categories">
-        {Object.entries(dataset.class_distribution).map(([name, count]) => (
-          <Bar key={name} label={name} share={count / dataset.rows} text={`${count} (${percent(count / dataset.rows)})`} />
-        ))}
-      </Card>
-      <Card title="Missing values">
-        <ul className="text-sm">
-          {Object.entries(dataset.missing_values).map(([name, count]) => (
-            <li key={name} className="flex justify-between border-b border-slate-100 py-1"><span>{words(name)}</span><span>{count}</span></li>
-          ))}
-        </ul>
-      </Card>
-      <div className="min-w-0 md:col-span-2">
-        <Card title="Recent predictions"><History items={predictions} /></Card>
+    <div className="grid gap-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Stat label="Students" value={dataset.rows.toLocaleString()} note={dataset.name} />
+        <Stat label="Features" value={String(dataset.features.length)} note={`${missing} missing values`} />
+        <Stat label="Test accuracy" value={active ? percent(active.metrics.test_accuracy) : '—'} note={active ? `Macro F1 ${active.metrics.test_f1_macro.toFixed(3)}` : 'No model yet'} />
+        <Stat label="Model in use" value={active ? words(active.algorithm) : 'None'} note={active ? `#${active.id}${active.dataset_id !== dataset.dataset_id ? ', trained on another dataset' : ''}` : 'Train one to begin'} />
       </div>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Card title="Performance categories"><Donut values={dataset.class_distribution} /></Card>
+        <Card title="What stands out">
+          <ul className="list-disc space-y-2 pl-5 text-sm">
+            <li>{percent(risk / dataset.rows)} of students in this dataset are labelled At-Risk.</li>
+            <li>{missing ? `${missing} values are missing; the model fills them from training data.` : 'No values are missing.'}</li>
+            <li>{active ? `The model in use was right for ${percent(active.metrics.test_accuracy)} of ${active.metrics.test_rows} unseen students, so it is often wrong.` : 'No model has been trained yet.'}</li>
+          </ul>
+          <p className="mt-4 flex flex-wrap gap-4 font-semibold">
+            <a href="#predict" className="underline">Try a prediction →</a>
+            <a href={active ? '#explain' : '#models'} className="underline">{active ? 'See why it predicts →' : 'Train a model →'}</a>
+          </p>
+          <p className="mt-3 text-xs text-slate-600">{dataset.provenance}</p>
+        </Card>
+      </div>
+      <Card title="Recent predictions"><History items={predictions} /></Card>
     </div>
   )
 }

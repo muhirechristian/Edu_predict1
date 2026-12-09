@@ -286,3 +286,54 @@ def test_other_websites_cannot_change_anything(client, trained):
     assert len(client.get("/api/models").json()) == count
     assert client.post("/api/predict", json=STUDENT, headers={"Origin": "http://localhost:5173"}).status_code == 201
     assert client.get("/api/health", headers={"Host": "evil.example"}).status_code == 400
+
+
+PASSWORD = "a-long-test-password"
+
+
+def test_password_protects_the_api(tmp_path):
+    app = create_app(Settings(db_path=tmp_path / "p.db", seed=42, port=8000, password=PASSWORD))
+    # Away from this computer the cookie must only travel over HTTPS.
+    assert "Secure" in TestClient(app).post("/api/login", json={"password": PASSWORD}).headers["set-cookie"]
+    client = TestClient(app, base_url="http://localhost")
+    assert client.get("/api/session").json() == {"login_required": True, "signed_in": False}
+    for path in ["/api/models", "/api/predictions", "/api/datasets/example.csv"]:
+        assert client.get(path).status_code == 401
+    assert client.post("/api/train").status_code == 401
+    assert client.get("/openapi.json").status_code == 404
+    client.cookies.set("edupredict_session", "9999999999.forged")
+    assert client.get("/api/models").status_code == 401
+    client.cookies.clear()
+    assert client.post("/api/login", json={"password": "nope"}).status_code == 401
+    response = client.post("/api/login", json={"password": PASSWORD})
+    assert "HttpOnly" in response.headers["set-cookie"] and "SameSite=strict" in response.headers["set-cookie"]
+    assert client.get("/api/models").status_code == 200
+    client.post("/api/logout")
+    assert client.get("/api/models").status_code == 401
+    for _ in range(5):
+        client.post("/api/login", json={"password": "nope"})
+    assert client.post("/api/login", json={"password": PASSWORD}).status_code == 429
+
+
+def test_unsafe_settings_are_refused(tmp_path):
+    with pytest.raises(ValueError, match="12 characters"):
+        Settings(db_path=tmp_path / "x.db", seed=1, port=1, password="short")
+    with pytest.raises(ValueError, match="EDUPREDICT_PASSWORD"):
+        Settings(db_path=tmp_path / "x.db", seed=1, port=1, host="0.0.0.0")
+
+
+def test_what_if_matches_predict_but_saves_nothing(client, trained):
+    saved = client.post("/api/predict", json=STUDENT).json()
+    before = client.get("/api/predictions?limit=200").json()
+    tried = client.post("/api/whatif", json=STUDENT).json()
+    assert tried["probabilities"] == pytest.approx(saved["probabilities"])
+    assert client.get("/api/predictions?limit=200").json() == before
+
+
+def test_tuning_and_calibration_are_recorded():
+    results, _ = ml.train_all(data.generate(300), 42, tune=True)
+    for name, result in results.items():
+        metrics = result["metrics"]
+        assert set(metrics["chosen_settings"]) == {k.removeprefix("model__") for k in ml.GRIDS[name]}
+        assert 0 <= metrics["calibration"]["brier_score"] <= 2
+        assert sum(b["students"] for b in metrics["calibration"]["at_risk_bins"]) == metrics["test_rows"]

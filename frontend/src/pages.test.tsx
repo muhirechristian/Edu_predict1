@@ -32,3 +32,12 @@ test('navigation marks the current page and documentation works without the back
   expect(screen.getByRole('link', { name: 'Documentation' }).getAttribute('aria-current')).toBe('page')
   expect(screen.getByRole('heading', { name: 'Technical methodology' })).toBeTruthy()
 })
+
+test('a protected server shows the sign-in screen, not the data', async () => {
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => url === '/api/session'
+    ? new Response(JSON.stringify({ login_required: true, signed_in: false }))
+    : new Response(JSON.stringify({ detail: 'Please sign in.' }), { status: 401 })))
+  render(<App />)
+  expect(await screen.findByRole('button', { name: 'Sign in' })).toBeTruthy()
+  expect(screen.queryByRole('navigation')).toBeNull()
+})

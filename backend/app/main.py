@@ -10,10 +10,11 @@ import joblib
 from fastapi import FastAPI, HTTPException, Query, Request, Response
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import batch, data, datasets, db, explain, fairness, ml, renderers, reports
-from .config import Settings, load_settings
+from . import auth, batch, data, datasets, db, explain, fairness, ml, renderers, reports
+from .config import ROOT, Settings, load_settings
 
 Percent = Field(ge=0, le=100)
 
@@ -31,6 +32,10 @@ class StudentFeatures(BaseModel):
     school_location: Literal["rural", "urban"]
 
 
+class Login(BaseModel):
+    password: str = Field(max_length=200)
+
+
 class DatasetUpload(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
@@ -42,23 +47,59 @@ class DatasetUpload(BaseModel):
     csv: str
 
 
-# There is no login, so only pages and programs on this computer may use the API.
+# Names the server answers to without extra configuration.
 LOCAL_HOSTS = ["127.0.0.1", "localhost"]
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or load_settings()
-    app = FastAPI(title="EduPredict Rwanda API", version="0.1.0")
+    guard = auth.Auth(settings.password) if settings.password else None
+    # The interactive API page is only for development, so it is off when a password is set.
+    app = FastAPI(title="EduPredict Rwanda API", version="0.2.0",
+                  docs_url=None if guard else "/docs", redoc_url=None, openapi_url=None if guard else "/openapi.json")
+    own_hosts = [*LOCAL_HOSTS, *settings.allowed_hosts]
     # Blocks another website that points its own domain name at this computer ("DNS rebinding").
-    app.add_middleware(TrustedHostMiddleware, allowed_hosts=[*LOCAL_HOSTS, "testserver"])
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=[*own_hosts, "testserver"])
 
     @app.middleware("http")
     async def refuse_other_websites(request: Request, call_next):
         # Browsers say which site sent a request. Another site must not train, change or delete anything.
         origin = request.headers.get("origin")
-        if request.method not in ("GET", "HEAD", "OPTIONS") and origin and urlsplit(origin).hostname not in LOCAL_HOSTS:
+        if request.method not in ("GET", "HEAD", "OPTIONS") and origin and urlsplit(origin).hostname not in own_hosts:
             return JSONResponse({"detail": "Requests from other websites are not allowed."}, status_code=403)
-        return await call_next(request)
+        path = request.url.path
+        if guard and path.startswith("/api/") and path not in ("/api/health", "/api/session", "/api/login"):
+            if not guard.valid(request.cookies.get(auth.COOKIE)):
+                return JSONResponse({"detail": "Please sign in."}, status_code=401)
+        response = await call_next(request)
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["Referrer-Policy"] = "no-referrer"
+        if path.startswith("/api/"):
+            response.headers["Cache-Control"] = "no-store"
+        return response
+
+    @app.get("/api/session")
+    def session(request: Request):
+        return {"login_required": guard is not None,
+                "signed_in": guard is None or guard.valid(request.cookies.get(auth.COOKIE))}
+
+    @app.post("/api/login")
+    def login(body: Login, request: Request, response: Response):
+        if guard is None:
+            return {"signed_in": True}
+        if guard.locked():
+            raise HTTPException(429, "Too many wrong passwords. Wait five minutes.")
+        if not guard.check(body.password):
+            raise HTTPException(401, "Wrong password.")
+        response.set_cookie(auth.COOKIE, guard.issue(), max_age=auth.LIFETIME, httponly=True, samesite="strict",
+                            secure=request.url.hostname not in LOCAL_HOSTS)
+        return {"signed_in": True}
+
+    @app.post("/api/logout")
+    def logout(response: Response):
+        response.delete_cookie(auth.COOKIE)
+        return {"signed_in": False}
 
     def meta_for(con, dataset_id: str) -> dict:
         if dataset_id == data.DATASET_ID:
@@ -237,11 +278,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         meta, frame = current()
         return data.summarize(frame, meta)
 
+    @app.post("/api/whatif")
+    def what_if(student: StudentFeatures):
+        """The same prediction as /api/predict, but nothing is saved."""
+        with db.connect(settings.db_path) as con:
+            model = find_model(con)
+        return {**about(model), **ml.predict_one(load(model), student.model_dump())}
+
     @app.post("/api/train", status_code=201)
-    def train():
+    def train(tune: bool = False):
         """Train all algorithms. A model that is already active stays active."""
         meta, frame = current()
-        results, best = ml.train_all(frame, settings.seed)
+        results, best = ml.train_all(frame, settings.seed, tune)
         settings.model_dir.mkdir(parents=True, exist_ok=True)
         saved = {}
         with db.connect(settings.db_path) as con:
@@ -384,5 +432,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         with db.connect(settings.db_path) as con:
             rows = con.execute("SELECT * FROM predictions ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
         return [db.as_dict(r) for r in rows]
+
+    # In production the built website is served by this same server.
+    website = ROOT / "frontend" / "dist"
+    if website.is_dir():
+        app.mount("/", StaticFiles(directory=website, html=True), name="website")
 
     return app

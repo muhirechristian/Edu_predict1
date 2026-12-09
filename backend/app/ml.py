@@ -1,6 +1,7 @@
 """Training and evaluation, written to avoid data leakage."""
 import time
 
+import numpy as np
 import pandas as pd
 from sklearn.compose import ColumnTransformer
 from sklearn.ensemble import GradientBoostingClassifier, RandomForestClassifier
@@ -8,7 +9,7 @@ from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import (accuracy_score, confusion_matrix, f1_score,
                              precision_score, recall_score, roc_auc_score)
-from sklearn.model_selection import StratifiedKFold, cross_val_score, train_test_split
+from sklearn.model_selection import GridSearchCV, StratifiedKFold, cross_val_score, train_test_split
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 from sklearn.tree import DecisionTreeClassifier
@@ -37,6 +38,29 @@ def make_pipeline(estimator) -> Pipeline:
     return Pipeline([("preprocess", preprocess), ("model", estimator)])
 
 
+# Settings tried when tuning is switched on. Kept small so training stays quick.
+GRIDS = {
+    "logistic_regression": {"model__C": [0.1, 1, 10]},
+    "decision_tree": {"model__max_depth": [4, 6, 8]},
+    "random_forest": {"model__min_samples_leaf": [1, 3, 8]},
+    "gradient_boosting": {"model__learning_rate": [0.05, 0.1], "model__max_depth": [2, 3]},
+}
+
+
+def calibration(actual: pd.Series, probabilities, classes) -> dict:
+    """Do the probabilities mean what they say? Of students given about 70% At-Risk,
+    about 70% should really be At-Risk."""
+    truth = np.array([[a == c for c in classes] for a in actual], dtype=float)
+    risk = list(classes).index("At-Risk")
+    predicted, happened = probabilities[:, risk], truth[:, risk]
+    which = np.minimum((predicted * 5).astype(int), 4)
+    bins = [{"from": i / 5, "to": (i + 1) / 5, "students": int((which == i).sum()),
+             "predicted": float(predicted[which == i].mean()), "actual": float(happened[which == i].mean())}
+            for i in range(5) if (which == i).any()]
+    # Brier score: 0 is perfect; lower is better.
+    return {"brier_score": float(((probabilities - truth) ** 2).sum(axis=1).mean()), "at_risk_bins": bins}
+
+
 def split(frame: pd.DataFrame, seed: int) -> tuple[pd.DataFrame, pd.DataFrame]:
     """The one train/test split. Explanations and fairness reuse it, so they
     know exactly which students a model never learned from."""
@@ -44,7 +68,7 @@ def split(frame: pd.DataFrame, seed: int) -> tuple[pd.DataFrame, pd.DataFrame]:
     return train_test_split(frame, test_size=0.2, stratify=frame[TARGET], random_state=seed)
 
 
-def train_all(frame: pd.DataFrame, seed: int) -> tuple[dict, str]:
+def train_all(frame: pd.DataFrame, seed: int, tune: bool = False) -> tuple[dict, str]:
     """Train every algorithm. Returns the results and the name of the winner.
 
     The winner has the highest mean cross-validation macro F1 on the TRAINING
@@ -58,11 +82,20 @@ def train_all(frame: pd.DataFrame, seed: int) -> tuple[dict, str]:
     results = {}
     for name, estimator in algorithms(seed).items():
         pipeline = make_pipeline(estimator)
+        if tune:
+            # Nested cross-validation: the search is repeated inside every outer fold,
+            # so the score is not flattered by the settings having seen that fold.
+            pipeline = GridSearchCV(pipeline, GRIDS[name], scoring="f1_macro",
+                                    cv=StratifiedKFold(n_splits=3, shuffle=True, random_state=seed))
         cv = cross_val_score(pipeline, x_train, y_train, cv=folds, scoring="f1_macro")
 
         started = time.perf_counter()
         pipeline.fit(x_train, y_train)
         train_seconds = time.perf_counter() - started
+        chosen = {}
+        if tune:
+            chosen = {k.removeprefix("model__"): v for k, v in pipeline.best_params_.items()}
+            pipeline = pipeline.best_estimator_
         started = time.perf_counter()
         predicted = pipeline.predict(x_test)
         predict_seconds = time.perf_counter() - started
@@ -82,6 +115,9 @@ def train_all(frame: pd.DataFrame, seed: int) -> tuple[dict, str]:
                                                         labels=pipeline.classes_)),
                 "confusion_matrix": {"labels": CLASSES,
                                      "rows_are_actual": confusion_matrix(y_test, predicted, labels=CLASSES).tolist()},
+                "tuned": tune,
+                "chosen_settings": chosen,
+                "calibration": calibration(y_test, probabilities, pipeline.classes_),
                 "train_rows": len(x_train),
                 "test_rows": len(x_test),
                 "train_seconds": train_seconds,

@@ -23,6 +23,15 @@ class Settings:
     seed: int
     port: int
     max_upload_mb: int = 2
+    password: str | None = None
+    allowed_hosts: tuple[str, ...] = ()
+    host: str = "127.0.0.1"
+
+    def __post_init__(self):
+        if self.password is not None and len(self.password) < 12:
+            raise ValueError("EDUPREDICT_PASSWORD must be at least 12 characters.")
+        if self.host not in ("127.0.0.1", "localhost") and not self.password:
+            raise ValueError("Set EDUPREDICT_PASSWORD before accepting connections from other computers.")
 
     @property
     def model_dir(self) -> Path:
@@ -40,4 +49,7 @@ def load_settings() -> Settings:
         seed=_int("EDUPREDICT_RANDOM_SEED", 42, 0, 2**31 - 1),
         port=_int("EDUPREDICT_API_PORT", 8000, 1, 65535),
         max_upload_mb=_int("EDUPREDICT_MAX_UPLOAD_MB", 2, 1, 50),
+        password=os.getenv("EDUPREDICT_PASSWORD") or None,
+        allowed_hosts=tuple(h.strip() for h in os.getenv("EDUPREDICT_ALLOWED_HOSTS", "").split(",") if h.strip()),
+        host=os.getenv("EDUPREDICT_HOST", "127.0.0.1"),
     )

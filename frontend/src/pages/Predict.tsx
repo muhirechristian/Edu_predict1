@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import Batch from '../Batch'
 import Explanation from '../Explanation'
+import WhatIf from '../WhatIf'
 import { api, type Prediction, type Student } from '../api'
 import { Bar, button, Card, ErrorNote, History, percent, useLoad } from '../ui'
 
@@ -18,7 +19,10 @@ const CHOICES = [
 ]
 const field = 'mt-1 w-full rounded-lg border border-slate-300 bg-white p-2'
 
+const TABS = ['One student', 'What-if explorer', 'Batch from CSV']
+
 export default function Predict() {
+  const [tab, setTab] = useState(TABS[0])
   const [result, setResult] = useState<Prediction>()
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -45,7 +49,20 @@ export default function Predict() {
     }
   }
 
+  const tabs = (
+    <div role="tablist" className="mb-4 flex flex-wrap gap-2">
+      {TABS.map((t) => (
+        <button key={t} role="tab" aria-selected={t === tab} onClick={() => { setTab(t); setResult(undefined) }}
+          className={`rounded-full px-4 py-2 text-sm font-semibold transition ${t === tab ? 'bg-emerald-700 text-white' : 'bg-white hover:bg-slate-100'}`}>{t}</button>
+      ))}
+    </div>
+  )
+  if (tab === TABS[1]) return <>{tabs}<WhatIf /></>
+  if (tab === TABS[2]) return <>{tabs}<Batch /></>
+
   return (
+    <>
+    {tabs}
     <div className="grid gap-4 md:grid-cols-2">
       <Card title="Student indicators">
         <form onSubmit={submit} onChange={() => setResult(undefined)} className="grid gap-3">
@@ -81,12 +98,12 @@ export default function Predict() {
           </div>
         )}
       </Card>
-      <div className="min-w-0 md:col-span-2"><Batch /></div>
       <div className="min-w-0 md:col-span-2">
         <Card title="Prediction history">
           {history.error ? <ErrorNote message={history.error} retry={history.reload} /> : <History items={history.data ?? []} />}
         </Card>
       </div>
     </div>
+    </>
   )
 }

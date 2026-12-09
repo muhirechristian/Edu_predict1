@@ -19,7 +19,10 @@ An applied machine-learning project that estimates a student's performance categ
 | SHAP explanations (global and per prediction), fairness analysis | Implemented |
 | Reports (9 types) with PDF, Excel, CSV, JSON and PNG exports | Implemented |
 | React frontend: overview, prediction, benchmarks, explanations, fairness | Implemented |
-| Authentication, deployment | Planned |
+| Optional shared-password login | Implemented |
+| What-if explorer, dark mode, hyperparameter tuning, calibration check | Implemented |
+| Docker deployment files | Written, not yet built or deployed |
+| Individual accounts and roles | Planned |
 
 ## The problem and objectives
 
@@ -31,11 +34,11 @@ Python, FastAPI, pandas, scikit-learn, SHAP, SQLite; React, TypeScript, Tailwind
 
 ## Limitations and responsible AI
 
-Not validated, no login, not deployable as it is. Predictions are estimates that may prompt support; they must never decide anything about a student.
+Not validated; one shared password at most; not ready for real student records. Predictions are estimates that may prompt support; they must never decide anything about a student.
 
 ## Future work
 
-Authentication, authorised real data, calibration checks, hyperparameter tuning, and deployment.
+Individual accounts, authorised real data, calibration correction, and a tested deployment.
 
 ## Setup (Windows PowerShell, from the project folder)
 
@@ -67,9 +70,9 @@ Keep the backend running, then in a second terminal run `npm --prefix frontend i
 
 `EDUPREDICT_API_PORT`, `EDUPREDICT_DB_PATH`, `EDUPREDICT_RANDOM_SEED` and `EDUPREDICT_MAX_UPLOAD_MB` (default 2); see `.env.example`.
 
-## Security
+## Security and deployment
 
-There is no authentication yet. The server listens only on your own computer (127.0.0.1). Do not expose it to a network or enter real student information.
+Local use needs no login. Before hosting, read [security and deployment](docs/architecture.md).
 
 ## Learn how it works
 

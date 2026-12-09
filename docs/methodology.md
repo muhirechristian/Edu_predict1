@@ -25,7 +25,7 @@ Eight features: six numbers, two categories. No further features are engineered.
 | Random forest | Many trees, captures interactions |
 | Gradient boosting | Trees that correct earlier mistakes |
 
-Settings are fixed in `backend/app/ml.py`. **No hyperparameter search is done**, so a comparison shows these settings, not the best each algorithm could do.
+By default the settings are fixed. With tuning switched on, a small grid search runs inside each cross-validation fold (nested cross-validation), so scores stay honest. The grid is small, so this is not the best each algorithm could do.
 
 ## Experiment
 
@@ -44,7 +44,7 @@ Exact Shapley values over the 8 features against 50 training rows. Subgroup metr
 ## Limitations
 
 - Synthetic data; no external validation.
-- Probabilities are not calibration-tested.
+- Calibration is measured on the test set (Brier score and At-Risk bins) but not corrected.
 - One train/test split; small differences between models may be chance.
 - No check over time (training on one year, testing on the next).
 - Subgroups are small.

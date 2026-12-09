@@ -1,12 +1,21 @@
 import { useState } from 'react'
 import { api, words } from '../api'
-import { button, Card, ErrorNote, Loading, percent, useLoad } from '../ui'
+import { Bar, button, Card, ErrorNote, Loading, percent, useLoad } from '../ui'
+
+const CHOICES = [
+  ['cv_macro_f1_mean', 'CV macro F1 (use this to choose)'],
+  ['test_accuracy', 'Test accuracy'],
+  ['test_f1_macro', 'Test macro F1'],
+  ['test_roc_auc_ovr', 'Test ROC-AUC'],
+] as const
 
 export default function Models() {
   const { data: models, error, reload } = useLoad(api.models)
   const [busy, setBusy] = useState(false)
   const [actionError, setActionError] = useState('')
   const [selectedId, setSelectedId] = useState<number>()
+  const [tune, setTune] = useState(false)
+  const [metric, setMetric] = useState<(typeof CHOICES)[number][0]>('cv_macro_f1_mean')
 
   async function run(action: () => Promise<unknown>) {
     setBusy(true)
@@ -31,9 +40,28 @@ export default function Models() {
         <p className="mb-3 text-sm text-slate-600">
           Trains four algorithms. It can take a minute or more. The model in use stays in use until you choose another.
         </p>
-        <button className={button} disabled={busy} onClick={() => run(api.train)}>{busy ? 'Working…' : 'Train models'}</button>
+        <label className="mb-3 block text-sm">
+          <input type="checkbox" className="mr-2" checked={tune} onChange={(e) => setTune(e.target.checked)} />
+          Also search for better settings (hyperparameter tuning; several times slower)
+        </label>
+        <button className={button} disabled={busy} onClick={() => run(() => api.train(tune))}>{busy ? 'Working…' : 'Train models'}</button>
         {actionError && <div className="mt-3"><ErrorNote message={actionError} /></div>}
       </Card>
+      {models.length > 0 && (
+        <Card title="Compare at a glance">
+          <select aria-label="Metric to compare" value={metric} onChange={(e) => setMetric(e.target.value as typeof metric)}
+            className="mb-3 rounded-lg border border-slate-300 bg-white p-2 text-sm">
+            {CHOICES.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+          </select>
+          {models.slice(0, 8).map((m) => (
+            <button key={m.id} className="block w-full rounded px-1 text-left hover:bg-slate-100" onClick={() => setSelectedId(m.id)}>
+              <Bar label={`#${m.id} ${words(m.algorithm)}${m.metrics.tuned ? ' (tuned)' : ''}${m.is_active ? ' ✓ in use' : ''}`}
+                share={m.metrics[metric]} text={m.metrics[metric].toFixed(3)} />
+            </button>
+          ))}
+          <p className="text-xs text-slate-600">The latest 8 models. Bars start at zero.</p>
+        </Card>
+      )}
       <Card title="Comparison">
         {models.length === 0 ? <p className="text-slate-600">No models yet.</p> : (
           <>
@@ -89,6 +117,27 @@ export default function Models() {
             </table>
           </div>
           <p className="mt-2 text-sm text-slate-600">Highlighted cells are correct. The others are mistakes on the test students.</p>
+        </Card>
+      )}
+      {selected?.metrics.calibration && (
+        <Card title={`Can the probabilities be trusted? #${selected.id}`}>
+          <p className="mb-2 text-sm">
+            Brier score {selected.metrics.calibration.brier_score.toFixed(3)} (0 is perfect, lower is better).
+            {selected.metrics.tuned && ` Chosen settings: ${JSON.stringify(selected.metrics.chosen_settings)}.`}
+          </p>
+          <div className="overflow-x-auto">
+            <table className="text-sm [&_td]:p-2 [&_th]:p-2">
+              <thead><tr><th>Model said At-Risk</th><th>Students</th><th>Average said</th><th>Actually At-Risk</th></tr></thead>
+              <tbody>
+                {selected.metrics.calibration.at_risk_bins.map((b) => (
+                  <tr key={b.from} className="border-t border-slate-100">
+                    <td>{percent(b.from)}–{percent(b.to)}</td><td>{b.students}</td><td>{percent(b.predicted)}</td><td>{percent(b.actual)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="mt-2 text-sm text-slate-600">The last two columns should be close. Rows with few students are unreliable.</p>
         </Card>
       )}
     </div>

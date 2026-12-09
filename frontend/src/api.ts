@@ -12,6 +12,12 @@ export interface Dataset {
 }
 
 export interface Metrics {
+  tuned?: boolean
+  chosen_settings?: Record<string, number>
+  calibration?: {
+    brier_score: number
+    at_risk_bins: { from: number; to: number; students: number; predicted: number; actual: number }[]
+  }
   cv_macro_f1_mean: number
   cv_macro_f1_std: number
   test_accuracy: number
@@ -210,6 +216,7 @@ async function send(path: string, init?: RequestInit): Promise<Response> {
     throw new Error('Cannot reach the server. Is the backend running?')
   }
   if (response.ok) return response
+  if (response.status === 401 && path !== '/login') dispatchEvent(new Event('auth-required'))
 
   const body = await response.json().catch(() => null)
   const detail = body?.detail
@@ -246,7 +253,11 @@ export const api = {
   fairness: () => request<FairnessReport>('/fairness'),
   batchPreview: (file: File) => request<BatchPreview>('/batch/preview', upload(file)),
   batchPredict: (file: File) => request<BatchResult>('/batch/predict', upload(file)),
-  train: () => request<unknown>('/train', { method: 'POST' }),
+  train: (tune = false) => request<unknown>(`/train?tune=${tune}`, { method: 'POST' }),
+  session: () => request<{ login_required: boolean; signed_in: boolean }>('/session'),
+  login: (password: string) => request<unknown>('/login', json({ password })),
+  logout: () => request<unknown>('/logout', { method: 'POST' }),
+  whatIf: (student: Student) => request<Prediction>('/whatif', json(student)),
   activate: (id: number) => request<unknown>(`/models/${id}/activate`, { method: 'POST' }),
   predict: (student: Student) =>
     request<Prediction>('/predict', {
