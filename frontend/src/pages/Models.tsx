@@ -65,27 +65,27 @@ export default function Models() {
       <Card title="Comparison">
         {models.length === 0 ? <p className="text-slate-600">No models yet.</p> : (
           <>
-            <div className="overflow-x-auto">
-              <table className="w-full whitespace-nowrap text-left text-sm">
+            <div className="table-wrap">
+              <table className="data w-full whitespace-nowrap">
                 <thead>
-                  <tr className="border-b">
-                    {['Model', 'Dataset', 'CV macro F1', 'Test accuracy', 'Precision', 'Recall', 'Test macro F1', 'Weighted F1', 'ROC-AUC', 'Train time', 'Status'].map((h) => <th key={h} className="p-2">{h}</th>)}
+                  <tr>
+                    {['Model', 'Dataset', 'CV macro F1', 'Test accuracy', 'Precision', 'Recall', 'Test macro F1', 'Weighted F1', 'ROC-AUC', 'Train time', 'Status'].map((h) => <th key={h}>{h}</th>)}
                   </tr>
                 </thead>
                 <tbody>
                   {models.map((m) => (
-                    <tr key={m.id} className={`border-b border-slate-100 ${m === selected ? 'bg-emerald-50' : ''}`}>
-                      <td className="p-2"><button className="underline" onClick={() => setSelectedId(m.id)}>#{m.id} {words(m.algorithm)}</button></td>
-                      <td className="p-2">{m.dataset_id}</td>
-                      <td className="p-2">{m.metrics.cv_macro_f1_mean.toFixed(3)} ± {m.metrics.cv_macro_f1_std.toFixed(3)}</td>
-                      <td className="p-2">{percent(m.metrics.test_accuracy)}</td>
-                      <td className="p-2">{percent(m.metrics.test_precision_macro)}</td>
-                      <td className="p-2">{percent(m.metrics.test_recall_macro)}</td>
-                      <td className="p-2">{m.metrics.test_f1_macro.toFixed(3)}</td>
-                      <td className="p-2">{m.metrics.test_f1_weighted.toFixed(3)}</td>
-                      <td className="p-2">{m.metrics.test_roc_auc_ovr.toFixed(3)}</td>
-                      <td className="p-2">{m.metrics.train_seconds.toFixed(2)} s</td>
-                      <td className="p-2">
+                    <tr key={m.id} className={m === selected ? 'bg-emerald-50' : ''}>
+                      <td><button className="underline" onClick={() => setSelectedId(m.id)}>#{m.id} {words(m.algorithm)}</button></td>
+                      <td>{m.dataset_id}</td>
+                      <td>{m.metrics.cv_macro_f1_mean.toFixed(3)} ± {m.metrics.cv_macro_f1_std.toFixed(3)}</td>
+                      <td>{percent(m.metrics.test_accuracy)}</td>
+                      <td>{percent(m.metrics.test_precision_macro)}</td>
+                      <td>{percent(m.metrics.test_recall_macro)}</td>
+                      <td>{m.metrics.test_f1_macro.toFixed(3)}</td>
+                      <td>{m.metrics.test_f1_weighted.toFixed(3)}</td>
+                      <td>{m.metrics.test_roc_auc_ovr.toFixed(3)}</td>
+                      <td>{m.metrics.train_seconds.toFixed(2)} s</td>
+                      <td>
                         {m.is_active ? <strong>In use</strong> : <button className="font-semibold underline" disabled={busy} onClick={() => run(() => api.activate(m.id))}>Use this model</button>}
                       </td>
                     </tr>
@@ -125,12 +125,12 @@ export default function Models() {
             Brier score {selected.metrics.calibration.brier_score.toFixed(3)} (0 is perfect, lower is better).
             {selected.metrics.tuned && ` Chosen settings: ${JSON.stringify(selected.metrics.chosen_settings)}.`}
           </p>
-          <div className="overflow-x-auto">
-            <table className="text-sm [&_td]:p-2 [&_th]:p-2">
+          <div className="table-wrap">
+            <table className="data w-full">
               <thead><tr><th>Model said At-Risk</th><th>Students</th><th>Average said</th><th>Actually At-Risk</th></tr></thead>
               <tbody>
                 {selected.metrics.calibration.at_risk_bins.map((b) => (
-                  <tr key={b.from} className="border-t border-slate-100">
+                  <tr key={b.from}>
                     <td>{percent(b.from)}–{percent(b.to)}</td><td>{b.students}</td><td>{percent(b.predicted)}</td><td>{percent(b.actual)}</td>
                   </tr>
                 ))}

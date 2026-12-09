@@ -57,14 +57,12 @@ export const button =
 export function History({ items }: { items: import('./api').SavedPrediction[] }) {
   if (items.length === 0) return <p className="text-slate-600">No predictions yet.</p>
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full whitespace-nowrap text-left text-sm [&_td]:pr-3 [&_th]:pr-3">
-        <thead><tr className="border-b"><th className="py-2">#</th><th>Time (UTC)</th><th>Model</th><th>Predicted category</th></tr></thead>
+    <div className="table-wrap">
+      <table className="data w-full whitespace-nowrap">
+        <thead><tr><th>#</th><th>Time (UTC)</th><th>Model</th><th>Predicted category</th></tr></thead>
         <tbody>
           {items.map((p) => (
-            <tr key={p.id} className="border-b border-slate-100">
-              <td className="py-2">{p.id}</td><td>{p.created_at}</td><td>#{p.model_id}</td><td>{p.predicted_category}</td>
-            </tr>
+            <tr key={p.id}><td>{p.id}</td><td>{p.created_at}</td><td>#{p.model_id}</td><td>{p.predicted_category}</td></tr>
           ))}
         </tbody>
       </table>

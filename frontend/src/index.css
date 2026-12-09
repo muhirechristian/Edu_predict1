@@ -41,3 +41,18 @@ body {
 .rise { animation: rise 0.35s ease-out both; }
 @media (prefers-reduced-motion: reduce) { *, .rise { animation: none !important; transition: none !important; } }
 :focus-visible { outline: 3px solid #10b981; outline-offset: 2px; }
+
+/* Tables */
+table.data { border-collapse: separate; border-spacing: 0; font-size: 0.875rem; }
+table.data caption { padding-bottom: 0.4rem; font-weight: 600; }
+table.data th { background: var(--color-slate-100); color: var(--color-slate-600); font-size: 0.75rem;
+  font-weight: 600; letter-spacing: 0.03em; text-transform: uppercase; text-align: left; }
+table.data th, table.data td { padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--color-slate-200); }
+table.data tr:last-child td { border-bottom: 0; }
+table.data tbody tr:hover td { background: var(--color-slate-50); }
+.table-wrap { overflow-x: auto; border: 1px solid var(--color-slate-200); border-radius: 0.75rem; }
+
+/* File picker */
+input[type="file"]::file-selector-button { margin-right: 0.75rem; cursor: pointer; border: 0; border-radius: 0.5rem;
+  background: var(--color-slate-100); padding: 0.45rem 0.9rem; font-weight: 500; color: var(--color-slate-900); }
+input[type="file"]::file-selector-button:hover { background: var(--color-slate-200); }

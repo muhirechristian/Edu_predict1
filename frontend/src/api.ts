@@ -224,7 +224,9 @@ async function send(path: string, init?: RequestInit): Promise<Response> {
   if (Array.isArray(detail)) {
     throw new Error(detail.map((d) => `${words(String(d.loc?.at(-1)))}: ${d.msg}`).join('. '))
   }
-  throw new Error(`The server returned an error (${response.status}). Check that the backend is running.`)
+  throw new Error(response.status >= 502 && response.status <= 504
+    ? 'The backend is not responding. If it has just started, wait a few seconds and try again.'
+    : `The server returned an error (${response.status}).`)
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {

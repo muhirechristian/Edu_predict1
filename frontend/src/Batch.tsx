@@ -67,14 +67,14 @@ export default function Batch() {
           {preview.ignored_columns.length > 0 && <p className="text-sm">Ignored columns: {preview.ignored_columns.join(', ')}</p>}
           <Invalid rows={preview.invalid} />
           {preview.valid.length > 0 && (
-            <div className="my-3 overflow-x-auto">
-              <table className="w-full whitespace-nowrap text-left text-sm">
+            <div className="table-wrap my-3">
+              <table className="data w-full whitespace-nowrap">
                 <caption className="text-left text-slate-600">First {preview.valid.length} valid rows</caption>
-                <thead><tr className="border-b"><th className="p-1">Row</th>{FEATURES.map((f) => <th key={f} className="p-1">{words(f)}</th>)}</tr></thead>
+                <thead><tr><th>Row</th>{FEATURES.map((f) => <th key={f}>{words(f)}</th>)}</tr></thead>
                 <tbody>
                   {preview.valid.map((r) => (
-                    <tr key={r.row} className="border-b border-slate-100">
-                      <td className="p-1">{r.row}</td>{FEATURES.map((f) => <td key={f} className="p-1">{r.inputs[f] ?? 'unknown'}</td>)}
+                    <tr key={r.row}>
+                      <td>{r.row}</td>{FEATURES.map((f) => <td key={f}>{r.inputs[f] ?? 'unknown'}</td>)}
                     </tr>
                   ))}
                 </tbody>
@@ -96,13 +96,13 @@ export default function Batch() {
           ))}
           <Invalid rows={result.invalid} />
           <button className={button} onClick={() => download('edupredict-predictions.csv', resultsCsv(result))}>Export results (CSV)</button>
-          <div className="mt-3 max-h-96 overflow-auto">
-            <table className="w-full whitespace-nowrap text-left text-sm [&_td]:pr-3 [&_th]:pr-3">
-              <thead><tr className="border-b"><th className="p-1">Row</th><th>Reference</th><th>Predicted category</th><th>Probability</th></tr></thead>
+          <div className="table-wrap mt-3 max-h-96 overflow-auto">
+            <table className="data w-full whitespace-nowrap">
+              <thead><tr><th>Row</th><th>Reference</th><th>Predicted category</th><th>Probability</th></tr></thead>
               <tbody>
                 {result.results.slice(0, 200).map((r) => (
-                  <tr key={r.row} className="border-b border-slate-100">
-                    <td className="p-1">{r.row}</td><td>{r.reference}</td><td>{r.predicted_category}</td>
+                  <tr key={r.row}>
+                    <td>{r.row}</td><td>{r.reference}</td><td>{r.predicted_category}</td>
                     <td>{percent(r.probabilities[r.predicted_category])}</td>
                   </tr>
                 ))}

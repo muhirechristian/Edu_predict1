@@ -34,7 +34,7 @@ export default function Documentation() {
       </label>
       <article className={style}>
         <Markdown remarkPlugins={[gfm]} components={{
-          table: ({ children }) => <div className="my-2 overflow-x-auto"><table>{children}</table></div>,
+          table: ({ children }) => <div className="table-wrap my-2"><table className="data w-full">{children}</table></div>,
           // Links between documents switch topic instead of leaving the app.
           a: ({ href = '', children }) => PAGES.some(([file]) => file === href)
             ? <button className="underline" onClick={() => setPage(href)}>{children}</button>

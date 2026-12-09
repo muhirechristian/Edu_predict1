@@ -110,8 +110,8 @@ export default function Datasets() {
               </div>
             )}
             {preview.preview.length > 0 && (
-              <div className="my-2 overflow-x-auto">
-                <table className="whitespace-nowrap text-left [&_td]:pr-3 [&_th]:pr-3">
+              <div className="table-wrap my-2">
+                <table className="data w-full whitespace-nowrap">
                   <caption className="text-left font-semibold">First valid rows</caption>
                   <thead><tr>{preview.columns.map((c) => <th key={c.name}>{words(c.name)}</th>)}</tr></thead>
                   <tbody>{preview.preview.map((r, i) => <tr key={i}>{preview.columns.map((c) => <td key={c.name}>{r[c.name] ?? 'unknown'}</td>)}</tr>)}</tbody>
