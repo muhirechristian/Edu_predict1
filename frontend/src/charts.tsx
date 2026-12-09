@@ -40,9 +40,9 @@ export function Donut({ values }: { values: Record<string, number> }) {
 
 export function Stat({ label, value, note }: { label: string; value: string; note?: string }) {
   return (
-    <div className="rise rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+    <div className="rise rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm shadow-slate-900/5 transition hover:-translate-y-0.5 hover:shadow-md">
       <p className="text-sm text-slate-600">{label}</p>
-      <p className="mt-1 text-2xl font-bold break-words">{value}</p>
+      <p className="mt-1 text-2xl font-semibold tracking-tight break-words">{value}</p>
       {note && <p className="text-xs text-slate-600">{note}</p>}
     </div>
   )

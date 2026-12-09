@@ -1,3 +1,4 @@
+import { TrendingDown, TrendingUp } from 'lucide-react'
 import { useCallback } from 'react'
 import { api, words, type Contribution } from './api'
 import { ErrorNote, Loading, percent, useLoad } from './ui'
@@ -8,7 +9,10 @@ function Row({ item, largest }: { item: Contribution; largest: number }) {
     <li className="border-b border-slate-100 py-2">
       <div className="flex justify-between gap-3 text-sm">
         <span>{words(item.feature)}: {item.value ?? 'unknown'}</span>
-        <span>{up ? '▲ +' : '▼ −'}{Math.abs(item.contribution * 100).toFixed(1)} points</span>
+        <span className={`flex items-center gap-1 ${up ? 'text-emerald-700' : 'text-amber-700'}`}>
+          {up ? <TrendingUp className="h-4 w-4" aria-label="raises" /> : <TrendingDown className="h-4 w-4" aria-label="lowers" />}
+          {up ? '+' : '−'}{Math.abs(item.contribution * 100).toFixed(1)} points
+        </span>
       </div>
       <div className={`mt-1 h-2 rounded ${up ? 'bg-emerald-700' : 'bg-amber-600'}`} aria-hidden="true"
         style={{ width: `${(Math.abs(item.contribution) / largest) * 100}%` }} />
@@ -28,7 +32,7 @@ export default function Explanation({ predictionId }: { predictionId: number }) 
       <h3 className="font-semibold">Why the model said {data.category}</h3>
       <p className="my-1 text-sm text-slate-600">
         The average over a sample of training students is {percent(data.base_probability)} for {data.category}. This student gets {percent(data.probability)}.
-        ▲ raised that percentage and ▼ lowered it (SHAP values).
+        Rising arrows raised that percentage and falling arrows lowered it (SHAP values).
       </p>
       <ul>{data.contributions.map((c) => <Row key={c.feature} item={c} largest={largest} />)}</ul>
       <p className="mt-2 text-sm text-slate-600">

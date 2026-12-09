@@ -1,3 +1,4 @@
+import { ArrowRight } from 'lucide-react'
 import { api, words } from '../api'
 import { Donut, Stat } from '../charts'
 import { Card, ErrorNote, History, Loading, percent, useLoad } from '../ui'
@@ -30,8 +31,8 @@ export default function Overview() {
             <li>{active ? `The model in use was right for ${percent(active.metrics.test_accuracy)} of ${active.metrics.test_rows} unseen students, so it is often wrong.` : 'No model has been trained yet.'}</li>
           </ul>
           <p className="mt-4 flex flex-wrap gap-4 font-semibold">
-            <a href="#predict" className="underline">Try a prediction →</a>
-            <a href={active ? '#explain' : '#models'} className="underline">{active ? 'See why it predicts →' : 'Train a model →'}</a>
+            <a href="#predict" className="flex items-center gap-1 text-emerald-700 hover:underline">Try a prediction <ArrowRight className="h-4 w-4" /></a>
+            <a href={active ? '#explain' : '#models'} className="flex items-center gap-1 text-emerald-700 hover:underline">{active ? 'See why it predicts' : 'Train a model'} <ArrowRight className="h-4 w-4" /></a>
           </p>
           <p className="mt-3 text-xs text-slate-600">{dataset.provenance}</p>
         </Card>

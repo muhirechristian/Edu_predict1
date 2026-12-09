@@ -55,7 +55,7 @@ export default function Models() {
           </select>
           {models.slice(0, 8).map((m) => (
             <button key={m.id} className="block w-full rounded px-1 text-left hover:bg-slate-100" onClick={() => setSelectedId(m.id)}>
-              <Bar label={`#${m.id} ${words(m.algorithm)}${m.metrics.tuned ? ' (tuned)' : ''}${m.is_active ? ' ✓ in use' : ''}`}
+              <Bar label={`#${m.id} ${words(m.algorithm)}${m.metrics.tuned ? ' (tuned)' : ''}${m.is_active ? ', in use' : ''}`}
                 share={m.metrics[metric]} text={m.metrics[metric].toFixed(3)} />
             </button>
           ))}
@@ -104,7 +104,7 @@ export default function Models() {
           <div className="overflow-x-auto">
             <table className="text-center text-sm">
               <thead>
-                <tr><th className="p-2 text-left">Actual ↓ / Predicted →</th>{selected.metrics.confusion_matrix.labels.map((l) => <th key={l} className="p-2">{l}</th>)}</tr>
+                <tr><th className="p-2 text-left">Actual (rows) / Predicted (columns)</th>{selected.metrics.confusion_matrix.labels.map((l) => <th key={l} className="p-2">{l}</th>)}</tr>
               </thead>
               <tbody>
                 {selected.metrics.confusion_matrix.rows_are_actual.map((row, i) => (
